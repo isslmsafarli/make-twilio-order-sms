@@ -1,0 +1,8 @@
+{
+  "customer_name": "Sarah Johnson",
+  "phone": "+15551234567",
+  "email": "sarah.johnson@example.com",
+  "order_id": "1042",
+  "product": "Running Shoes",
+  "amount": 89.99
+}

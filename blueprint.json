@@ -1,0 +1,410 @@
+{
+  "name": "Make.com Twilio Order Confirmation SMS Demo",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": 0,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Webhook: new order"
+        },
+        "restore": {
+          "parameters": {
+            "hook": {
+              "data": {
+                "editable": "true"
+              },
+              "label": "Create or select webhook after import"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hook",
+            "type": "hook:gateway-webhook",
+            "label": "Webhook",
+            "required": true
+          },
+          {
+            "name": "maxResults",
+            "type": "number",
+            "label": "Maximum number of results"
+          }
+        ],
+        "interface": [
+          {
+            "name": "customer_name",
+            "type": "text",
+            "label": "customer_name",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "type": "phone",
+            "label": "phone",
+            "required": true
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "label": "email"
+          },
+          {
+            "name": "order_id",
+            "type": "text",
+            "label": "order_id",
+            "required": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "label": "product",
+            "required": true
+          },
+          {
+            "name": "amount",
+            "type": "number",
+            "label": "amount",
+            "required": true
+          },
+          {
+            "name": "__IMTHEADERS__",
+            "spec": [
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Name"
+              },
+              {
+                "name": "value",
+                "type": "text",
+                "label": "Value"
+              }
+            ],
+            "type": "array",
+            "label": "Headers"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "ca": "",
+        "qs": [],
+        "url": "https://api.twilio.com/2010-04-01/Accounts/__TWILIO_ACCOUNT_SID__/Messages.json",
+        "gzip": true,
+        "method": "post",
+        "headers": [],
+        "timeout": "",
+        "useMtls": false,
+        "authPass": "__TWILIO_AUTH_TOKEN__",
+        "authUser": "__TWILIO_ACCOUNT_SID__",
+        "bodyType": "x_www_form_urlencoded",
+        "formFields": [
+          {
+            "key": "From",
+            "value": "__TWILIO_FROM_NUMBER__"
+          },
+          {
+            "key": "To",
+            "value": "{{1.phone}}"
+          },
+          {
+            "key": "Body",
+            "value": "Hi {{1.customer_name}}, your order #{{1.order_id}} for {{1.product}} has been confirmed. Thank you!"
+          }
+        ],
+        "serializeUrl": false,
+        "shareCookies": false,
+        "parseResponse": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "followAllRedirects": false,
+        "rejectUnauthorized": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Twilio API: send SMS"
+        },
+        "restore": {
+          "expect": {
+            "qs": {
+              "mode": "chose"
+            },
+            "method": {
+              "mode": "chose",
+              "label": "POST"
+            },
+            "headers": {
+              "mode": "chose"
+            },
+            "bodyType": {
+              "label": "Application/x-www-form-urlencoded"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "handleErrors",
+            "type": "boolean",
+            "label": "Evaluate all states as errors except 2xx and 3xx",
+            "required": true
+          },
+          {
+            "name": "useNewZLibDeCompress",
+            "type": "hidden"
+          }
+        ],
+        "expect": [
+          {
+            "name": "url",
+            "type": "url",
+            "label": "URL",
+            "required": true
+          },
+          {
+            "name": "method",
+            "type": "select",
+            "label": "Method",
+            "required": true
+          },
+          {
+            "name": "authUser",
+            "type": "text",
+            "label": "User name"
+          },
+          {
+            "name": "authPass",
+            "type": "password",
+            "label": "Password"
+          },
+          {
+            "name": "bodyType",
+            "type": "select",
+            "label": "Body type"
+          },
+          {
+            "name": "formFields",
+            "spec": [
+              {
+                "name": "key",
+                "type": "text",
+                "label": "Key"
+              },
+              {
+                "name": "value",
+                "type": "text",
+                "label": "Value"
+              }
+            ],
+            "type": "array",
+            "label": "Fields"
+          }
+        ]
+      },
+      "onerror": [
+        {
+          "id": 20,
+          "module": "google-sheets:addRow",
+          "version": 2,
+          "parameters": {
+            "__IMTCONN__": 0
+          },
+          "mapper": {
+            "from": "drive",
+            "mode": "map",
+            "values": {
+              "0": "{{formatDate(now; \"YYYY-MM-DD HH:mm:ss\"; \"UTC\")}}",
+              "1": "{{1.order_id}}",
+              "2": "{{ifempty(emessage; \"Twilio SMS request failed\")}}",
+              "3": "{{toJSON(1)}}"
+            },
+            "sheetId": "SMS Error Log",
+            "spreadsheetId": "__REPLACE_WITH_GOOGLE_SHEET_ID__",
+            "tableFirstRow": "A1:Z1",
+            "insertDataOption": "INSERT_ROWS",
+            "valueInputOption": "USER_ENTERED",
+            "insertUnformatted": false
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 260,
+              "name": "Error log: Twilio failure"
+            },
+            "restore": {
+              "parameters": {
+                "__IMTCONN__": {
+                  "data": {
+                    "scoped": "true",
+                    "connection": "google"
+                  },
+                  "label": "Connect Google Sheets after import"
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "__IMTCONN__",
+                "type": "account:google",
+                "label": "Connection",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 21,
+          "module": "gateway:WebhookRespond",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "status": "500",
+            "body": "{\"ok\":false,\"message\":\"Twilio SMS failed\",\"order_id\":\"{{1.order_id}}\"}",
+            "headers": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 260,
+              "name": "500 response: SMS failed"
+            }
+          }
+        },
+        {
+          "id": 22,
+          "module": "builtin:Ignore",
+          "version": 1,
+          "parameters": {},
+          "mapper": {},
+          "metadata": {
+            "designer": {
+              "x": 900,
+              "y": 260,
+              "name": "Stop cleanly"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": 0
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "map",
+        "values": {
+          "0": "{{formatDate(now; \"YYYY-MM-DD HH:mm:ss\"; \"UTC\")}}",
+          "1": "{{1.order_id}}",
+          "2": "{{1.customer_name}}",
+          "3": "{{1.phone}}",
+          "4": "{{1.product}}",
+          "5": "{{1.amount}}",
+          "6": "{{ifempty(2.status; \"sent\")}}"
+        },
+        "sheetId": "Order SMS Log",
+        "spreadsheetId": "__REPLACE_WITH_GOOGLE_SHEET_ID__",
+        "tableFirstRow": "A1:Z1",
+        "insertDataOption": "INSERT_ROWS",
+        "valueInputOption": "USER_ENTERED",
+        "insertUnformatted": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "Log SMS success"
+        },
+        "restore": {
+          "parameters": {
+            "__IMTCONN__": {
+              "data": {
+                "scoped": "true",
+                "connection": "google"
+              },
+              "label": "Connect Google Sheets after import"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "module": "gateway:WebhookRespond",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "status": "200",
+        "body": "{\"ok\":true,\"message\":\"Order confirmation SMS sent\",\"order_id\":\"{{1.order_id}}\",\"sms_status\":\"{{ifempty(2.status; \"queued\")}}\"}",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0,
+          "name": "200 response: SMS sent"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "us1.make.com",
+    "notes": []
+  }
+}
